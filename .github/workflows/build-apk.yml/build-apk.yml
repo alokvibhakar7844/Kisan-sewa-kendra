@@ -2,42 +2,47 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Set up Android
+        uses: android-actions/setup-android@v3
 
       - name: Install Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Extract project
+      - name: Extract Android project
         run: |
           mkdir android-project
           unzip -q KisanSewaKendra-Android-Project-Logo-Updated.zip -d android-project
+          find android-project -name gradlew -type f
 
       - name: Build APK
         run: |
           cd android-project
-          gradle assembleDebug
+          PROJECT_DIR=$(find . -name gradlew -type f -printf '%h\n' | head -n 1)
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: Kisan-Sewa-Kendra-APK
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          path: android-project/**/app/build/outputs/apk/debug/app-debug.apk
